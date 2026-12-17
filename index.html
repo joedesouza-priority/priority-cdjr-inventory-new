@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>New Inventory | Priority CDJR</title>
+<!-- PRIORITY CDJR: responsive inventory layout (no external dependencies). -->
+<style>
+:root {--ink:#181818;--quiet:#606060;--red:#c81824;--border:#dfdfdf;--surface:#fff;--bg:#f5f5f5;--gap:14px}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff;color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45}
+body{overflow-x:hidden}
+button,a{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+.inventory-shell{padding:clamp(12px,2vw,28px);width:100%;margin:0 auto}
+.inventory-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.inventory-header h1{font-size:clamp(24px,2.8vw,38px);letter-spacing:-.045em;font-weight:800;line-height:1;margin:0}
+.inventory-count{font-size:13px;color:var(--quiet);margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.brand-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:0 0 17px;margin:0 0 18px}
+.filter{min-height:43px;padding:8px 15px;background:#fff;border:1px solid #cfcfcf;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;color:#292929;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.filter span{font-size:11px;font-weight:600;background:#eee;color:#525252;padding:2px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
+.filter:hover{border-color:#171717;background:#f4f4f4}
+.filter[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:white}
+.filter[aria-pressed="true"] span{color:#fff;background:var(--red)}
+.inventory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--gap)}
+.vehicle-card{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 2px 5px #00000008}
+.vehicle-image{width:100%;aspect-ratio:4/3;overflow:hidden;position:relative;background:#f2f2f2}
+.vehicle-image img{display:block;width:100%;height:100%;object-fit:cover}
+.image-error{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--quiet);text-align:center;font-size:12px;padding:10px}
+.vehicle-info{padding:15px;display:flex;flex-direction:column;flex:1;min-width:0}
+.vehicle-year{margin:0;font-size:12px;font-weight:700;letter-spacing:.035em;text-transform:uppercase;color:#696969}
+.vehicle-title{font-size:20px;line-height:1.18;letter-spacing:-.025em;margin:5px 0 10px;font-weight:800;overflow-wrap:anywhere}
+.vehicle-specs{display:flex;flex-direction:column;gap:5px;margin:0 0 12px;padding:0;list-style:none;font-size:12px;color:#4b4b4b;line-height:1.35}
+.vehicle-specs li{margin:0;overflow-wrap:anywhere}
+.vehicle-specs strong{font-weight:700;color:#292929}
+.vehicle-status{display:inline-block;align-self:flex-start;font-size:11px;font-weight:700;color:#694300;background:#fff1d7;border-radius:4px;padding:4px 7px;margin:0 0 10px}
+.vehicle-status.built{color:#384b67;background:#e8effa}
+.vehicle-bottom{margin-top:auto}
+.vehicle-vin{border-top:1px solid #e6e6e6;padding-top:10px;margin:0 0 10px;font-size:11px;color:#5d5d5d;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.vehicle-vin span{display:block;color:#363636;font-weight:600;letter-spacing:0}
+.interest{border:0;border-radius:5px;background:var(--red);color:white;font-size:12px;font-weight:800;letter-spacing:.025em;min-height:45px;padding:11px 8px;width:100%;cursor:pointer;transition:background .15s}
+.interest:hover{background:#9e1320}
+.inventory-footer{border-top:1px solid var(--border);color:#676767;font-size:11px;line-height:1.5;margin-top:24px;padding-top:15px}
+.inventory-footer p{margin:0 0 4px}
+@media(min-width:740px){.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.inventory-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1500px){.inventory-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:550px){
+  :root{--gap:9px}
+  .inventory-shell{padding:10px}
+  .inventory-header{align-items:center;margin-bottom:12px}
+  .inventory-count{font-size:12px}
+  .brand-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding-bottom:12px;margin-bottom:12px}
+  .filter{flex-direction:column;font-size:11px;padding:5px 2px;min-height:46px;gap:3px}
+  .filter span{font-size:10px;padding:1px 4px}
+  .vehicle-card{border-radius:6px}
+  .vehicle-info{padding:9px}
+  .vehicle-year{font-size:10px}
+  .vehicle-title{font-size:15px;line-height:1.2;margin:4px 0 8px}
+  .vehicle-specs{font-size:11px;line-height:1.3;gap:4px;margin-bottom:8px}
+  .vehicle-status{font-size:10px;margin-bottom:8px;padding:3px 5px}
+  .vehicle-vin{font-size:10px;line-height:1.3;margin-bottom:7px;padding-top:7px}
+  .vehicle-vin span{font-size:10px}
+  .interest{font-size:11px;min-height:42px;padding:10px 4px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Scoped modal styles (also used by the optional parent-page integration). */
+.pcdj-inquiry, .pcdj-inquiry * { box-sizing:border-box; }
+.pcdj-inquiry[open] { display:flex; flex-direction:column; }
+.pcdj-inquiry { border:0; border-radius:14px; padding:0; width:min(720px,calc(100% - 28px)); max-width:none; max-height:min(92vh,850px); background:#fff; color:#151515; margin:auto; font-family:Arial,Helvetica,sans-serif; box-shadow:0 24px 80px #0005; z-index:2147483647; }
+.pcdj-inquiry::backdrop {background:rgba(15,18,22,.70);}
+.pcdj-inquiry-head {display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:22px 24px 18px;border-bottom:1px solid #dedede;}
+.pcdj-inquiry-head p{margin:0 0 7px;color:#656565;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.pcdj-inquiry-head h2{font-size:22px;line-height:1.18;font-weight:800;margin:0 0 8px}
+.pcdj-inquiry-vin{font-size:12px;color:#555;overflow-wrap:anywhere}
+.pcdj-close{flex:none;border:1px solid #dadada;background:white;color:#111;border-radius:50%;width:38px;height:38px;line-height:1;font-size:25px;cursor:pointer;padding:0}
+.pcdj-inquiry-body{overflow:auto;padding:16px 24px 22px;overscroll-behavior:contain}
+.pcdj-inquiry-note{margin:0 0 12px;color:#555;font-size:13px;line-height:1.45}
+.pcdj-inquiry-note:empty{display:none}
+.pcdj-form-frame{width:100%;height:570px;display:block;border:1px solid #dedede;border-radius:6px;background:white}
+.pcdj-form-frame[hidden],.pcdj-fallback[hidden]{display:none!important}
+.pcdj-fallback {margin-top:12px}
+.pcdj-fallback p{font-size:12px;color:#555;margin:0 0 8px;line-height:1.45;}
+.pcdj-inquiry-details{display:block;width:100%;resize:vertical;min-height:72px;border:1px solid #d3d3d3;border-radius:6px;padding:9px;background:#f7f7f7;font:12px/1.45 Arial,Helvetica,sans-serif;color:#252525}
+.pcdj-inquiry-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pcdj-inquiry-actions button,.pcdj-inquiry-actions a{display:flex;align-items:center;justify-content:center;min-height:43px;padding:11px 15px;border:1px solid #222;border-radius:6px;background:#fff;color:#151515;font:700 13px Arial,Helvetica,sans-serif;text-decoration:none;cursor:pointer;flex:1 1 160px;text-align:center}
+.pcdj-inquiry-actions .pcdj-open-form{background:#181818;color:#fff}
+.pcdj-inquiry-actions button:hover{background:#eee}
+.pcdj-inquiry :focus-visible{outline:3px solid #d91b25;outline-offset:2px}
+@media(max-width:500px){.pcdj-inquiry{width:calc(100% - 16px);border-radius:10px;max-height:calc(100dvh - 16px)}.pcdj-inquiry-head{padding:16px}.pcdj-inquiry-head h2{font-size:18px}.pcdj-inquiry-body{padding:13px 16px 16px}.pcdj-form-frame{height:62dvh;min-height:320px}}
+
+</style>
+</head>
+<body>
+<!-- PRIORITY CDJR: inventory heading and brand filters. -->
+<main class="inventory-shell" id="priority-cdjr-inventory">
+  <header class="inventory-header">
+    <h1>New Inventory</h1>
+    <p class="inventory-count" id="inventory-count" aria-live="polite"></p>
+  </header>
+  <nav class="brand-filters" id="brand-filters" aria-label="Filter inventory by brand"></nav>
+  <!-- PRIORITY CDJR: all vehicle cards rendered from the embedded data below. -->
+  <section class="inventory-grid" id="inventory-grid" aria-label="New vehicle inventory"></section>
+  <noscript><p>Please enable JavaScript to browse the new vehicle inventory.</p></noscript>
+  <!-- PRIORITY CDJR: inventory disclosure. -->
+  <footer class="inventory-footer">
+    <p>Processing fee: $999.</p>
+    <p>Vehicle availability and specifications are subject to change. Images may include manufacturer-provided representations. Contact us to confirm vehicle details and availability.</p>
+  </footer>
+</main>
+
+<!-- PRIORITY CDJR: static inventory snapshot. Each VIN maps to its local image. -->
+<script type="application/json" id="inventory-data">
+[{"year":2026,"make":"Jeep","modelTrim":"Compass Latitude Altitude 4X4","vin":"3C4NJDBN7TT294961","engine":"2.0L Turbo I4","image":"images/3C4NJDBN7TT294961.webp","mileage":13},{"year":2026,"make":"Jeep","modelTrim":"Compass 85th Anniversary Edition 4X4","vin":"3C4NJDBN1TT297600","engine":"2.0L Turbo I4","image":"images/3C4NJDBN1TT297600.webp","mileage":11},{"year":2027,"make":"Jeep","modelTrim":"Compass Latitude Altitude 4X4","vin":"3C4NJDBN3VT557949","engine":"2.0L Turbo I4","image":"images/3C4NJDBN3VT557949.webp","color":"Fathom Blue Pearl Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Compass Latitude Altitude 4X4","vin":"3C4NJDBNXVT557950","engine":"2.0L Turbo I4","image":"images/3C4NJDBNXVT557950.webp","color":"Joose","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Compass Limited 4X4","vin":"3C4NJDCN7VT555345","engine":"2.0L Turbo I4","image":"images/3C4NJDCN7VT555345.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Compass Limited 4X4","vin":"3C4NJDCN0VT563318","engine":"2.0L Turbo I4","image":"images/3C4NJDCN0VT563318.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Compass Limited Altitude 4X4","vin":"3C4NJDCN9VT565424","engine":"2.0L Turbo I4","image":"images/3C4NJDCN9VT565424.webp","color":"Hydro Blue Pearl Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Compass Limited 4X4","vin":"3C4NJDCN5VT555344","engine":"2.0L Turbo I4","image":"images/3C4NJDCN5VT555344.webp","mileage":11},{"year":2026,"make":"Jeep","modelTrim":"Cherokee Laredo 4X4","vin":"3C4PJMB24TT226714","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMB24TT226714.webp","mileage":14},{"year":2027,"make":"Jeep","modelTrim":"Compass Limited 4X4","vin":"3C4NJDCN3VT555343","engine":"2.0L Turbo I4","image":"images/3C4NJDCN3VT555343.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2026,"make":"Jeep","modelTrim":"Wrangler 2-Door Sport","vin":"1C4PJXAN4TW266721","engine":"2.0L Turbo I4","image":"images/1C4PJXAN4TW266721.webp","mileage":12},{"year":2026,"make":"Jeep","modelTrim":"Cherokee Laredo 4X4","vin":"3C4PJMB22TT217168","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMB22TT217168.webp","mileage":13},{"year":2026,"make":"Jeep","modelTrim":"Cherokee Laredo 4X4","vin":"3C4PJMB22TT226713","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMB22TT226713.webp","mileage":14},{"year":2026,"make":"Jeep","modelTrim":"Cherokee Laredo 4X4","vin":"3C4PJMB29TT206622","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMB29TT206622.webp","mileage":69},{"year":2026,"make":"Chrysler","modelTrim":"Pacifica Select","vin":"2C4RC1BG2TR151432","engine":"3.6L V6","image":"images/2C4RC1BG2TR151432.webp","mileage":41},{"year":2026,"make":"Chrysler","modelTrim":"Pacifica Select","vin":"2C4RC1BG0TR151560","engine":"3.6L V6","image":"images/2C4RC1BG0TR151560.webp","mileage":16},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo 4X4","vin":"1C4RJHAG0VC601588","engine":"3.6L V6","image":"images/1C4RJHAG0VC601588.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo 4X4","vin":"1C4RJHAG5VC597344","engine":"3.6L V6","image":"images/1C4RJHAG5VC597344.webp","mileage":12},{"year":2026,"make":"Chrysler","modelTrim":"Pacifica Select","vin":"2C4RC1BG7TR210815","engine":"3.6L V6","image":"images/2C4RC1BG7TR210815.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Cherokee Limited 4X4","vin":"3C4PJMC23VT551646","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMC23VT551646.webp","mileage":13},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo 4X4","vin":"1C4RJHAG9VC596407","engine":"3.6L V6","image":"images/1C4RJHAG9VC596407.webp","mileage":11},{"year":2026,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAG2TL195330","engine":"3.6L V6","image":"images/1C6PJTAG2TL195330.webp","mileage":17},{"year":2026,"make":"Jeep","modelTrim":"Grand Cherokee Laredo Altitude 4X4","vin":"1C4RJHAR0TC208169","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHAR0TC208169.webp","mileage":14},{"year":2026,"make":"Jeep","modelTrim":"Grand Cherokee L Laredo Altitude 4X4","vin":"1C4RJKAR7T8562979","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKAR7T8562979.webp","mileage":12},{"year":2026,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAGXTL195009","engine":"3.6L V6","image":"images/1C6PJTAGXTL195009.webp","mileage":11},{"year":2027,"make":"Chrysler","modelTrim":"Pacifica Select","vin":"2C4RC1BG8VR649301","engine":"3.6L V6","image":"images/2C4RC1BG8VR649301.webp","color":"Olive Green Pearl Coat","status":"Being Built"},{"year":2026,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDN6TW207665","engine":"2.0L Turbo I4","image":"images/1C4PJXDN6TW207665.webp","mileage":13},{"year":2026,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDN8TW207666","engine":"2.0L Turbo I4","image":"images/1C4PJXDN8TW207666.webp","mileage":11},{"year":2027,"make":"Chrysler","modelTrim":"Pacifica Select","vin":"2C4RC1BG9VR648562","engine":"3.6L V6","image":"images/2C4RC1BG9VR648562.webp","color":"Hydro Blue Pearl Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Cherokee Overland 4X4","vin":"3C4PJMH21VT557762","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMH21VT557762.webp","color":"Diamond Black Crystal Pearl Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Cherokee Overland 4X4","vin":"3C4PJMH27VT570595","engine":"1.6L Turbo Hybrid I4","image":"images/3C4PJMH27VT570595.webp","color":"Fathom Blue Pearl Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo Altitude 4X4","vin":"1C4RJHAR6V8164510","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHAR6V8164510.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee L Laredo Altitude 4X4","vin":"1C4RJKAR5V8152216","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKAR5V8152216.webp","mileage":13},{"year":2026,"make":"RAM","modelTrim":"1500 Tradesman Crew Cab 4X4 5'7\" Box","vin":"3C6RRFGG6T4168608","engine":"3.6L V6 eTorque","image":"images/3C6RRFGG6T4168608.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo X 4X4","vin":"1C4RJHAG1VC619937","engine":"3.6L V6","image":"images/1C4RJHAG1VC619937.webp","color":"Ghost","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Laredo X 4X4","vin":"1C4RJHAG3VC619938","engine":"3.6L V6","image":"images/1C4RJHAG3VC619938.webp","color":"Red Hot Pearl Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAG6VL561440","engine":"3.6L V6","image":"images/1C6PJTAG6VL561440.webp","color":"Granite Crystal Metallic Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAG8VL561438","engine":"3.6L V6","image":"images/1C6PJTAG8VL561438.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAGXVL561439","engine":"3.6L V6","image":"images/1C6PJTAGXVL561439.webp","color":"'41","status":"In Transit"},{"year":2026,"make":"Dodge","modelTrim":"Durango GT Plus AWD HEMI V8","vin":"1C4SDJCT1TC296724","engine":"5.7L HEMI V8","image":"images/1C4SDJCT1TC296724.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAG4VL561534","engine":"3.6L V6","image":"images/1C6PJTAG4VL561534.webp","color":"Bright White Clear Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee L Limited 4X4","vin":"1C4RJKBR0V8152218","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKBR0V8152218.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Sport S 4X4","vin":"1C6PJTAG8VL561441","engine":"3.6L V6","image":"images/1C6PJTAG8VL561441.webp","color":"'41","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG2VW613060","engine":"3.6L V6","image":"images/1C4PJXDG2VW613060.webp","mileage":13},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG4VW613061","engine":"3.6L V6","image":"images/1C4PJXDG4VW613061.webp","mileage":13},{"year":2026,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6RRFFG6TN304663","engine":"3.6L V6 eTorque","image":"images/1C6RRFFG6TN304663.webp","mileage":12},{"year":2026,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6RRFFG4TN304662","engine":"3.6L V6 eTorque","image":"images/1C6RRFFG4TN304662.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR3VC552015","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR3VC552015.webp","mileage":41},{"year":2027,"make":"Dodge","modelTrim":"Durango GT HEMI V8 Plus AWD","vin":"1C4SDJCT5VC617862","engine":"5.7L HEMI V8","image":"images/1C4SDJCT5VC617862.webp","color":"Pitch-Black","status":"Being Built"},{"year":2027,"make":"Dodge","modelTrim":"Durango GT HEMI V8 Plus AWD","vin":"1C4SDJCT9VC617864","engine":"5.7L HEMI V8","image":"images/1C4SDJCT9VC617864.webp","color":"White Knuckle Clear Coat","status":"In Transit"},{"year":2026,"make":"Dodge","modelTrim":"Charger Scat Pack 2-Door AWD","vin":"2C3CDAMP0TR256751","engine":"3.0L SIXPACK Twin Turbo HO","image":"images/2C3CDAMP0TR256751.webp","mileage":13},{"year":2026,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFN6TW190511","engine":"2.0L Turbo I4","image":"images/1C4PJXFN6TW190511.webp","mileage":13},{"year":2027,"make":"Dodge","modelTrim":"Durango GT HEMI V8 Plus AWD","vin":"1C4SDJCT0VC617865","engine":"5.7L HEMI V8","image":"images/1C4SDJCT0VC617865.webp","color":"After Dark","status":"In Transit"},{"year":2027,"make":"Dodge","modelTrim":"Durango GT HEMI V8 Plus AWD","vin":"1C4SDJCT3VC617861","engine":"5.7L HEMI V8","image":"images/1C4SDJCT3VC617861.webp","color":"Destroyer Gray Clear Coat","status":"In Transit"},{"year":2027,"make":"Dodge","modelTrim":"Durango GT HEMI V8 Plus AWD","vin":"1C4SDJCT7VC617863","engine":"5.7L HEMI V8","image":"images/1C4SDJCT7VC617863.webp","color":"Sub-Zero","status":"Being Built"},{"year":2026,"make":"Dodge","modelTrim":"Charger R/T 2-Door AWD","vin":"2C3CDAPP7TR277530","engine":"3.0L SIXPACK Twin Turbo SO","image":"images/2C3CDAPP7TR277530.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Willys 4X4","vin":"1C6PJTAG3VL561444","engine":"3.6L V6","image":"images/1C6PJTAG3VL561444.webp","color":"Granite Crystal Metallic Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Willys 4X4","vin":"1C6PJTAGXVL561442","engine":"3.6L V6","image":"images/1C6PJTAGXVL561442.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG8VW625004","engine":"3.6L V6","image":"images/1C4PJXDG8VW625004.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR2V8197406","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR2V8197406.webp","color":"Ghost","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR3VC618742","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR3VC618742.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR5V8197402","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR5V8197402.webp","color":"Steel Blue","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"ProMaster 1500 SLT Cargo Van Low Roof 136\" WB","vin":"3C6LRVAG3VE559995","engine":"3.6L V6","image":"images/3C6LRVAG3VE559995.webp","mileage":11},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG4VW625002","engine":"3.6L V6","image":"images/1C4PJXDG4VW625002.webp","color":"Firecracker Red Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG6VW625003","engine":"3.6L V6","image":"images/1C4PJXDG6VW625003.webp","color":"'41","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDGXVW625005","engine":"3.6L V6","image":"images/1C4PJXDGXVW625005.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR7V8197403","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR7V8197403.webp","color":"High-Gloss Black","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR3V8197401","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR3V8197401.webp","color":"Red Hot Pearl Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited 4X4","vin":"1C4RJHBR5VC618743","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR5VC618743.webp","color":"Ember Pearl Coat","status":"In Transit"},{"year":2026,"make":"Jeep","modelTrim":"Wrangler 4-Door America250","vin":"1C4PJXDN5TW335315","engine":"2.0L Turbo I4","image":"images/1C4PJXDN5TW335315.webp","mileage":12},{"year":2027,"make":"RAM","modelTrim":"ProMaster 1500 SLT Cargo Van High Roof 136\" WB","vin":"3C6LRVBG0VE562061","engine":"3.6L V6","image":"images/3C6LRVBG0VE562061.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited Reserve 4X4","vin":"1C4RJHBR8VC606358","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR8VC606358.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited Reserve 4X4","vin":"1C4RJHBRXVC606359","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBRXVC606359.webp","mileage":12},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sport S","vin":"1C4PJXDG1VW625006","engine":"3.6L V6","image":"images/1C4PJXDG1VW625006.webp","color":"Joose","status":"Being Built"},{"year":2027,"make":"Chrysler","modelTrim":"Pacifica Limited AWD","vin":"2C4RC3GG0VR592466","engine":"3.6L V6","image":"images/2C4RC3GG0VR592466.webp","mileage":13},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited Reserve 4X4","vin":"1C4RJHBR1VC619310","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR1VC619310.webp","color":"Sting-Gray Clear Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited Reserve 4X4","vin":"1C4RJHBR3VC619311","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR3VC619311.webp","color":"Fathom Blue Pearl Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Limited Reserve 4X4","vin":"1C4RJHBR5VC619312","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHBR5VC619312.webp","color":"Olive Green Pearl Coat","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Express Crew Cab 4X4 6'4\" Box","vin":"1C6SRFNP0VN601269","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C6SRFNP0VN601269.webp","mileage":6},{"year":2027,"make":"RAM","modelTrim":"ProMaster 1500 SLT Cargo Van High Roof 136\" WB","vin":"3C6LRVBG4VE563388","engine":"3.6L V6","image":"images/3C6LRVBG4VE563388.webp","color":"Forged Blue Metallic","status":"In Transit"},{"year":2026,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6SRFFT3TN432261","engine":"5.7L HEMI V8 eTorque","image":"images/1C6SRFFT3TN432261.webp","mileage":11},{"year":2027,"make":"RAM","modelTrim":"ProMaster 1500 SLT Cargo Van High Roof 136\" WB","vin":"3C6LRVBG4VE569417","engine":"3.6L V6","image":"images/3C6LRVBG4VE569417.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Sahara","vin":"1C4PJXEG5VW621734","engine":"3.6L V6","image":"images/1C4PJXEG5VW621734.webp","mileage":11},{"year":2026,"make":"RAM","modelTrim":"ProMaster 2500 Tradesman Cargo Van High Roof 159\" WB","vin":"3C6LRVDG3TE212126","engine":"3.6L V6","image":"images/3C6LRVDG3TE212126.webp","mileage":11},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee L Limited Reserve 4X4","vin":"1C4RJKBR9V8152217","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKBR9V8152217.webp","mileage":51},{"year":2027,"make":"RAM","modelTrim":"1500 Express Crew Cab 4X4 5'7\" Box","vin":"1C6SRFGT1VN634811","engine":"5.7L HEMI V8","image":"images/1C6SRFGT1VN634811.webp","mileage":12},{"year":2026,"make":"Dodge","modelTrim":"Charger R/T Plus 4-Door AWD","vin":"2C3CDANP9TR258948","engine":"3.0L SIXPACK Twin Turbo SO","image":"images/2C3CDANP9TR258948.webp","mileage":13},{"year":2026,"make":"RAM","modelTrim":"ProMaster 2500 SLT Cargo Van High Roof 159\" WB","vin":"3C6LRVDG1TE155280","engine":"3.6L V6","image":"images/3C6LRVDG1TE155280.webp","mileage":15},{"year":2027,"make":"RAM","modelTrim":"ProMaster 2500 SLT Cargo Van High Roof 159\" WB","vin":"3C6LRVDG8VE560121","engine":"3.6L V6","image":"images/3C6LRVDG8VE560121.webp","mileage":18},{"year":2027,"make":"RAM","modelTrim":"ProMaster 2500 SLT Cargo Van High Roof 159\" WB","vin":"3C6LRVDGXVE560122","engine":"3.6L V6","image":"images/3C6LRVDGXVE560122.webp","mileage":12},{"year":2027,"make":"RAM","modelTrim":"2500 Tradesman Crew Cab 4X4 8' Box","vin":"3C6UR5HJ2VG415803","engine":"6.4L HEMI V8","image":"images/3C6UR5HJ2VG415803.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2026,"make":"Dodge","modelTrim":"Charger R/T Plus 4-Door AWD","vin":"2C3CDANP5TR277531","engine":"3.0L SIXPACK Twin Turbo SO","image":"images/2C3CDANP5TR277531.webp","mileage":16},{"year":2027,"make":"RAM","modelTrim":"2500 Tradesman Crew Cab 4X4 8' Box","vin":"3C6UR5HJ4VG415804","engine":"6.4L HEMI V8","image":"images/3C6UR5HJ4VG415804.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFG6VW621739","engine":"3.6L V6","image":"images/1C4PJXFG6VW621739.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Tradesman Crew Cab 4X4 8' Box","vin":"3C6UR5HJ2VG434660","engine":"6.4L HEMI V8","image":"images/3C6UR5HJ2VG434660.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Tradesman Crew Cab 4X4 8' Box","vin":"3C6UR5HJ4VG434661","engine":"6.4L HEMI V8","image":"images/3C6UR5HJ4VG434661.webp","color":"Flame Red Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Warlock Crew Cab 4X4 5'7\" Box","vin":"1C6SRFGTXVN633544","engine":"5.7L HEMI V8","image":"images/1C6SRFGTXVN633544.webp","mileage":11},{"year":2027,"make":"RAM","modelTrim":"1500 Warlock Crew Cab 4X4 5'7\" Box","vin":"1C6SRFGT8VN633543","engine":"5.7L HEMI V8","image":"images/1C6SRFGT8VN633543.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFGXVW613062","engine":"3.6L V6","image":"images/1C4PJXFGXVW613062.webp","mileage":12},{"year":2027,"make":"RAM","modelTrim":"1500 Warlock Crew Cab 4X4 5'7\" Box","vin":"1C6SRFGT1VN633545","engine":"5.7L HEMI V8","image":"images/1C6SRFGT1VN633545.webp","color":"Molten Red Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"ProMaster 3500 SLT Cargo Van Super High Roof 159\" WB EXT","vin":"3C6MRVSG2VE560185","engine":"3.6L V6","image":"images/3C6MRVSG2VE560185.webp","mileage":5},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 6'4\" Box","vin":"1C6SRFMP5VN650498","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFMP5VN650498.webp","color":"Molten Red Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 6'4\" Box","vin":"1C6SRFMP7VN650499","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFMP7VN650499.webp","color":"Silver Zynith","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFG6VW621742","engine":"3.6L V6","image":"images/1C4PJXFG6VW621742.webp","color":"Hydro Blue Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 6'4\" Box","vin":"1C6SRFMPXVN650500","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFMPXVN650500.webp","color":"Tank","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Gladiator Mojave 4X4","vin":"1C6RJTEG2VL561535","engine":"3.6L V6","image":"images/1C6RJTEG2VL561535.webp","color":"Granite Crystal Metallic Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFG8VW621743","engine":"3.6L V6","image":"images/1C4PJXFG8VW621743.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFG4VW621741","engine":"3.6L V6","image":"images/1C4PJXFG4VW621741.webp","color":"'41","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6SRFFP5VN661806","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFFP5VN661806.webp","color":"Serrano Green Metallic","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"3C6SRFFP1V4536960","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFFP1V4536960.webp","color":"Forged Blue Metallic","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee L Summit 4X4","vin":"1C4RJKER2V8185118","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKER2V8185118.webp","color":"Bright White Clear Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Summit Obsidian 4X4","vin":"1C4RJHER2V8191410","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHER2V8191410.webp","color":"High-Gloss Black","status":"In Transit"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee Summit Obsidian 4X4","vin":"1C4RJHER9V8187399","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJHER9V8187399.webp","color":"Ghost","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6SRFFP3VN661805","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFFP3VN661805.webp","color":"Serrano Green Metallic","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"3C6SRFFP5V4536959","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFFP5V4536959.webp","color":"Granite Crystal Metallic Clear Coat","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Grand Cherokee L Summit 4X4","vin":"1C4RJKER7V8191190","engine":"2.0L Hurricane Turbo I4","image":"images/1C4RJKER7V8191190.webp","color":"Ghost","status":"Being Built"},{"year":2027,"make":"Jeep","modelTrim":"Wrangler 4-Door Rubicon","vin":"1C4PJXFGXVW621744","engine":"3.6L V6","image":"images/1C4PJXFGXVW621744.webp","color":"Black Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Big Horn Crew Cab 4X4 5'7\" Box","vin":"1C6SRFFT6VN634806","engine":"5.7L HEMI V8","image":"images/1C6SRFFT6VN634806.webp","color":"Granite Crystal Metallic Clear Coat","status":"In Transit"},{"year":2026,"make":"RAM","modelTrim":"1500 Laramie Crew Cab 4X4 6'4\" Box","vin":"1C6SRFRP0TN387701","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C6SRFRP0TN387701.webp","mileage":12},{"year":2027,"make":"RAM","modelTrim":"ProMaster 3500 SLT+ Cargo Van High Roof 159\" WB EXT","vin":"3C6MRVJG0VE552085","engine":"3.6L V6","image":"images/3C6MRVJG0VE552085.webp","mileage":12},{"year":2026,"make":"Jeep","modelTrim":"Grand Wagoneer 4X4","vin":"1C4SJVAP9TS195510","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C4SJVAP9TS195510.webp","mileage":12},{"year":2026,"make":"RAM","modelTrim":"3500 Big Horn Chassis Regular Cab 4X4 84\" CA","vin":"3C7WRTBL4TG212685","engine":"6.7L Cummins Turbo Diesel","image":"images/3C7WRTBL4TG212685.webp","mileage":17},{"year":2027,"make":"RAM","modelTrim":"1500 Laramie Crew Cab 4X4 5'7\" Box","vin":"3C6SRFJP8V4536963","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFJP8V4536963.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Warlock Crew Cab 4X4 6'4\" Box","vin":"3C6UR5CL0VG408986","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C6UR5CL0VG408986.webp","mileage":11},{"year":2026,"make":"RAM","modelTrim":"2500 Big Horn Crew Cab 4X4 8' Box","vin":"3C63R5JL3TG183197","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5JL3TG183197.webp","mileage":13},{"year":2027,"make":"RAM","modelTrim":"2500 Warlock Crew Cab 4X4 6'4\" Box","vin":"3C6UR5CL2VG408987","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C6UR5CL2VG408987.webp","mileage":12},{"year":2026,"make":"Jeep","modelTrim":"Grand Wagoneer Upland 4X4","vin":"1C4SJVAP0TS190681","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C4SJVAP0TS190681.webp","mileage":12},{"year":2027,"make":"RAM","modelTrim":"2500 Tradesman Crew Cab 4X4 8' Box","vin":"3C63R5HLXVG434662","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5HLXVG434662.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Laramie Crew Cab 4X4 5'7\" Box","vin":"3C6SRFJPXV4536964","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFJPXV4536964.webp","color":"Molten Red Pearl Coat","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Laramie Crew Cab 4X4 5'7\" Box","vin":"3C6SRFJP4V4536961","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFJP4V4536961.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Laramie Crew Cab 4X4 5'7\" Box","vin":"3C6SRFJP6V4536962","engine":"3.0L Hurricane Twin Turbo","image":"images/3C6SRFJP6V4536962.webp","color":"Granite Crystal Metallic Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Black Express Crew Cab 4X4 6'4\" Box","vin":"3C63R5CL6VG443995","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5CL6VG443995.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Black Express Crew Cab 4X4 6'4\" Box","vin":"3C63R5CL8VG443996","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5CL8VG443996.webp","color":"Bright White Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Rebel Crew Cab 4X4 5'7\" Box","vin":"1C6SRFLP5VN661812","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFLP5VN661812.webp","color":"Tank","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"2500 Warlock Crew Cab 4X4 6'4\" Box","vin":"3C63R5CLXVG443997","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5CLXVG443997.webp","color":"Ceramic Gray Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Rebel Crew Cab 4X4 5'7\" Box","vin":"1C6SRFLP0VN661815","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFLP0VN661815.webp","color":"Silver Zynith","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C6UR5FJ7VG445477","engine":"6.4L HEMI V8","image":"images/3C6UR5FJ7VG445477.webp","color":"Molten Red Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C6UR5FJ5VG445476","engine":"6.4L HEMI V8","image":"images/3C6UR5FJ5VG445476.webp","color":"Ceramic Gray Clear Coat","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Rebel Crew Cab 4X4 5'7\" Box","vin":"1C6SRFLP7VN661813","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFLP7VN661813.webp","color":"Forged Blue Metallic","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Rebel Crew Cab 4X4 5'7\" Box","vin":"1C6SRFLP3VN661811","engine":"3.0L Hurricane Twin Turbo","image":"images/1C6SRFLP3VN661811.webp","color":"Bright White Clear Coat","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"2500 Big Horn Crew Cab 4X4 8' Box","vin":"3C63R5JL6VG444843","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5JL6VG444843.webp","color":"Silver Zynith","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Big Horn Crew Cab 4X4 8' Box","vin":"3C63R5JL8VG444844","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5JL8VG444844.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2026,"make":"Jeep","modelTrim":"Grand Wagoneer Limited Reserve 4X4","vin":"1C4SJVBP0TS197340","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C4SJVBP0TS197340.webp","mileage":13},{"year":2026,"make":"Jeep","modelTrim":"Grand Wagoneer Limited Reserve 4X4","vin":"1C4SJVBP4TS203429","engine":"3.0L Hurricane Twin Turbo SO","image":"images/1C4SJVBP4TS203429.webp","mileage":11},{"year":2027,"make":"RAM","modelTrim":"1500 Rebel Crew Cab 4X4 5'7\" Box","vin":"1C6SRFLT9VN621861","engine":"5.7L HEMI V8","image":"images/1C6SRFLT9VN621861.webp","mileage":11},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C63R5FL2VG444847","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5FL2VG444847.webp","color":"Molten Red Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C63R5FL0VG444846","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5FL0VG444846.webp","color":"Ceramic Gray Clear Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C63R5FL9VG443999","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5FL9VG443999.webp","color":"Diamond Black Crystal Pearl Coat","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"2500 Laramie Crew Cab 4X4 6'4\" Box","vin":"3C63R5FLXVG444000","engine":"6.7L Cummins Turbo Diesel HO","image":"images/3C63R5FLXVG444000.webp","color":"Forged Blue Metallic","status":"In Transit"},{"year":2027,"make":"RAM","modelTrim":"1500 Tungsten Crew Cab 4X4 5'7\" Box","vin":"1C6SRFKP0VN661833","engine":"3.0L Hurricane Twin Turbo HO","image":"images/1C6SRFKP0VN661833.webp","color":"Diamond Black Crystal Pearl Coat","status":"Being Built"},{"year":2027,"make":"RAM","modelTrim":"1500 Tungsten Crew Cab 4X4 5'7\" Box","vin":"1C6SRFKP9VN661832","engine":"3.0L Hurricane Twin Turbo HO","image":"images/1C6SRFKP9VN661832.webp","color":"Ivory White Tri Coat Pearl Coat","status":"Being Built"}]
+</script>
+<script>
+'use strict';
+/* PRIORITY CDJR: inquiry modal and secure form handling. */
+// Creates the inquiry dialog in the current document (inventory or parent page).
+// The form is never submitted or replicated by this script.
+function makeInquiryDialog() {
+  const FORM_URL = 'https://prioritycdjr.com/priority-cdjr-new-inventory-form';
+  const FORM_ORIGIN = new URL(FORM_URL).origin;
+  const COMMENT_ID = '131030-FormTextArea';
+  const dialog = document.createElement('dialog');
+  dialog.className = 'pcdj-inquiry';
+  dialog.setAttribute('aria-labelledby','pcdj-inquiry-title');
+  dialog.innerHTML = `
+    <div class="pcdj-inquiry-head">
+      <div><p>Vehicle inquiry</p><h2 id="pcdj-inquiry-title"></h2><div class="pcdj-inquiry-vin"></div></div>
+      <button type="button" class="pcdj-close" aria-label="Close inquiry">×</button>
+    </div>
+    <div class="pcdj-inquiry-body">
+      <p class="pcdj-inquiry-note" role="status"></p>
+      <iframe class="pcdj-form-frame" title="Priority CDJR vehicle inquiry form" hidden></iframe>
+      <div class="pcdj-fallback">
+        <p>Use these vehicle details in the Comments field of the inquiry form.</p>
+        <textarea class="pcdj-inquiry-details" aria-label="Selected vehicle details" readonly rows="3"></textarea>
+        <div class="pcdj-inquiry-actions">
+          <button type="button" class="pcdj-copy">Copy vehicle details</button>
+          <a class="pcdj-open-form" href="${FORM_URL}" target="_blank" rel="noopener noreferrer">Open inquiry form</a>
+        </div>
+      </div>
+    </div>`;
+  document.body.append(dialog);
+  const close = dialog.querySelector('.pcdj-close');
+  const frame = dialog.querySelector('iframe');
+  const note = dialog.querySelector('.pcdj-inquiry-note');
+  const details = dialog.querySelector('textarea');
+  const copy = dialog.querySelector('.pcdj-copy');
+  const fallback = dialog.querySelector('.pcdj-fallback');
+  let cleanup = () => {};
+  let restore = null;
+  let lastScroll = '';
+  function dismiss() { if (dialog.open) dialog.close(); }
+  close.addEventListener('click', dismiss);
+  dialog.addEventListener('click', e => {
+    if (e.target === dialog) {
+      const rect=dialog.getBoundingClientRect();
+      if(e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) dismiss();
+    }
+  });
+  dialog.addEventListener('close', () => {
+    cleanup(); cleanup = () => {};
+    frame.removeAttribute('src');
+    dialog.querySelector('.pcdj-inquiry-body').scrollTop = 0;
+    document.documentElement.style.overflow = lastScroll;
+    if (restore && restore.isConnected) restore.focus({preventScroll:true});
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(details.value);
+      copy.textContent = 'Copied';
+    } catch {
+      details.focus(); details.select();
+      try {
+        if(document.execCommand('copy')) copy.textContent='Copied';
+        else copy.textContent='Select and copy text';
+      } catch { copy.textContent='Select and copy text'; }
+    }
+  });
+  function show(vehicle) {
+    cleanup(); cleanup=()=>{};
+    const fullname = String(vehicle.title).slice(0,180);
+    const vin = String(vehicle.vin).slice(0,17);
+    const text = String(vehicle.comments).slice(0,500);
+    dialog.querySelector('h2').textContent=fullname;
+    dialog.querySelector('.pcdj-inquiry-vin').textContent='VIN: '+vin;
+    details.value=text;
+    copy.textContent='Copy vehicle details';
+    fallback.hidden=false;
+    frame.hidden=true;
+    note.textContent='';
+    if(!dialog.open){
+      restore=document.activeElement; lastScroll=document.documentElement.style.overflow;
+      dialog.showModal(); document.documentElement.style.overflow='hidden'; close.focus();
+    }
+
+    // The live form currently allows same-origin framing. Only read the form
+    // from the exact Priority CDJR origin. External hosts use the parent bridge
+    // or a copy/open fallback, never an attempt to bypass browser restrictions.
+    if(location.origin !== FORM_ORIGIN) {
+      note.textContent='The form opens on Priority CDJR’s website.';
+      return;
+    }
+
+    frame.hidden=false;
+    note.textContent='Loading inquiry form…';
+    let stopped=false, edited=false, attempts=0, interval=null, observed=null;
+    const stop=()=>{ stopped=true; clearInterval(interval); if(observed) observed.removeEventListener('input',userEdit); };
+    function userEdit(e){if(e.isTrusted){edited=true;stop();}}
+    function fill() {
+      if (stopped || edited || !dialog.open) return;
+      attempts++;
+      if(attempts>40){stop();return;}
+      try {
+        const doc=frame.contentDocument;
+        const win=frame.contentWindow;
+        if(!doc || !win) return;
+        const field=doc.getElementById(COMMENT_ID) || Array.from(doc.querySelectorAll('textarea')).find(el=>{
+          const label=el.id && doc.querySelector('label[for="'+CSS.escape(el.id)+'"]');
+          return /comment/i.test([el.name,el.placeholder,el.getAttribute('aria-label'),label?.textContent].join(' '));
+        });
+        if(!field) return;
+        if(observed!==field){
+          if(observed) observed.removeEventListener('input',userEdit);
+          observed=field; field.addEventListener('input',userEdit);
+        }
+        if(field.value && field.value!==text){ stop(); return; }
+        if(field.value!==text) {
+          const setter=Object.getOwnPropertyDescriptor(win.HTMLTextAreaElement.prototype,'value')?.set;
+          if(setter)setter.call(field,text); else field.value=text;
+          field.dispatchEvent(new win.Event('input',{bubbles:true}));
+          field.dispatchEvent(new win.Event('change',{bubbles:true}));
+        }
+        if(field.value===text){
+          note.textContent='Vehicle details added to Comments.';
+          fallback.hidden=true;
+          frame.hidden=false;
+          if(!doc.documentElement.dataset.pcdjScrolled){
+            const form=field.closest('form');
+            if(form){form.scrollIntoView({block:'start',behavior:'instant'});doc.documentElement.dataset.pcdjScrolled='1';}
+          }
+        }
+      } catch { /* form unavailable or cross-origin redirect: manual fallback stays visible */ }
+      if(attempts>=40)stop();
+    }
+    const onload=()=>{attempts=0;fill();clearInterval(interval);interval=setInterval(fill,250);};
+    frame.addEventListener('load',onload);
+    frame.src=FORM_URL;
+    // Loading failure or a provider-side change must not trap the shopper.
+    const timeout=setTimeout(()=>{
+      if(note.textContent==='Loading inquiry form…'){
+        note.textContent='If the form does not appear, use Open inquiry form below.';
+      }
+    },7000);
+    cleanup=()=>{stop();clearTimeout(timeout);frame.removeEventListener('load',onload);};
+  }
+  return {show};
+}
+
+
+/* PRIORITY CDJR: inventory cards, accessible filters, and inquiry interaction. */
+(() => {
+  const INVENTORY = JSON.parse(document.getElementById('inventory-data').textContent);
+  const brands = ['All','Chrysler','Dodge','Jeep','RAM'];
+  const grid = document.getElementById('inventory-grid');
+  const filters = document.getElementById('brand-filters');
+  const count = document.getElementById('inventory-count');
+  const hostOrigin = 'https://prioritycdjr.com';
+  const cards = [];
+  const filterButtons = [];
+  const inquiry = makeInquiryDialog();
+  let pendingInquiry=null;
+  let requestNumber=0;
+
+  function el(tag, className, value) {
+    const node=document.createElement(tag);
+    if(className)node.className=className;
+    if(value!==undefined)node.textContent=value;
+    return node;
+  }
+  function vehicleTitle(v) {return `${v.year} ${v.make} ${v.modelTrim}`;}
+  function inquiryDetails(v) {
+    const comments = ['I am interested in the '+vehicleTitle(v)+'.','VIN: '+v.vin,
+      v.engine && 'Engine: '+v.engine,
+      v.color && 'Exterior: '+v.color,
+      Number.isInteger(v.mileage) && 'Mileage: '+v.mileage+' mi',
+      v.status && 'Status: '+v.status].filter(Boolean).join('\n');
+    return {title:vehicleTitle(v),vin:v.vin,comments};
+  }
+  function openInquiry(v) {
+    const details=inquiryDetails(v);
+    if(window.parent!==window){
+      // Optional host bridge: a modal opened on the Priority CDJR page can load
+      // the real same-origin form, even when inventory assets live elsewhere.
+      const requestId=String(++requestNumber);
+      if(pendingInquiry)clearTimeout(pendingInquiry.timer);
+      const timer=setTimeout(()=>{
+        pendingInquiry=null;inquiry.show(details);
+      },400);
+      pendingInquiry={requestId,timer};
+      window.parent.postMessage({type:'priority-cdjr:open-inquiry',requestId,vehicle:details},hostOrigin);
+      return;
+    }
+    inquiry.show(details);
+  }
+  window.addEventListener('message', event=>{
+    if(event.origin!==hostOrigin||event.source!==window.parent||event.data?.type!=='priority-cdjr:inquiry-opened')return;
+    if(pendingInquiry && event.data.requestId===pendingInquiry.requestId){
+      clearTimeout(pendingInquiry.timer);pendingInquiry=null;
+    }
+  });
+
+  function cardFor(v,index) {
+    const card=el('article','vehicle-card');
+    card.dataset.make=v.make;
+    card.dataset.vin=v.vin;
+    const photo=el('div','vehicle-image');
+    const image=el('img');
+    image.src=v.image;image.alt=vehicleTitle(v);image.loading=index<8?'eager':'lazy';image.decoding='async';
+    image.width=780;image.height=585;
+    image.addEventListener('error',()=>{
+      image.hidden=true;
+      photo.append(el('div','image-error','Vehicle photo unavailable'));
+    },{once:true});
+    photo.append(image);
+    const info=el('div','vehicle-info');
+    info.append(el('p','vehicle-year',v.year+' '+v.make),el('h2','vehicle-title',v.modelTrim));
+    if(v.status)info.append(el('p','vehicle-status'+(v.status==='Being Built'?' built':''),v.status));
+    const specs=el('ul','vehicle-specs');
+    function spec(label,value){if(value===undefined || value===null || value==='')return;const item=el('li');item.append(el('strong','',label+': '),document.createTextNode(value));specs.append(item);}
+    spec('Engine',v.engine);spec('Exterior',v.color);
+    if(Number.isInteger(v.mileage))spec('Mileage',v.mileage.toLocaleString('en-US')+' mi');
+    info.append(specs);
+    const bottom=el('div','vehicle-bottom');
+    const vin=el('p','vehicle-vin','VIN');vin.append(el('span','',v.vin));
+    const button=el('button','interest',"I'M INTERESTED");
+    button.type='button';button.setAttribute('aria-label',"I'm interested in "+vehicleTitle(v)+", VIN "+v.vin);
+    button.addEventListener('click',()=>openInquiry(v));
+    bottom.append(vin,button);info.append(bottom);card.append(photo,info);
+    return card;
+  }
+  const frag=document.createDocumentFragment();
+  INVENTORY.forEach((vehicle,index)=>{
+    const card=cardFor(vehicle,index);cards.push(card);frag.append(card);
+  });
+  grid.append(frag);
+
+  function publishHeight(){
+    if(window.parent!==window){
+      const h=Math.ceil(document.querySelector('.inventory-shell').getBoundingClientRect().height);
+      window.parent.postMessage({type:'priority-cdjr:resize',height:h},hostOrigin);
+    }
+  }
+  function selectBrand(brand){
+    let displayed=0;
+    for(const card of cards){const visible=brand==='All'||card.dataset.make===brand;card.hidden=!visible;if(visible)displayed++;}
+    for(const button of filterButtons)button.setAttribute('aria-pressed',String(button.dataset.brand===brand));
+    count.textContent=displayed+' '+(displayed===1?'vehicle':'vehicles');
+    requestAnimationFrame(publishHeight);
+  }
+  for(const brand of brands){
+    const button=el('button','filter',brand);button.type='button';button.dataset.brand=brand;
+    const amount=brand==='All'?INVENTORY.length:INVENTORY.filter(v=>v.make===brand).length;
+    button.append(el('span','',String(amount)));
+    button.addEventListener('click',()=>selectBrand(brand));
+    filters.append(button);filterButtons.push(button);
+  }
+  selectBrand('All');
+  if('ResizeObserver' in window)new ResizeObserver(publishHeight).observe(document.querySelector('.inventory-shell'));
+  else window.addEventListener('resize',publishHeight);
+})();
+</script>
+</body>
+</html>
